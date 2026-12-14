@@ -42,6 +42,7 @@ class net
     class debugNetPeer {};
     class debugNetInfo {};
     class debugNetLink {};
+    class debugNetProfile {};
     class netBaseKey {};
     class netBaseName {};
 };

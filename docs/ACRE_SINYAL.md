@@ -46,6 +46,15 @@ Debug konsolu, **Local Exec** (sunucuda tutarlılık için **Server Exec** de de
 [cursorObject, "ACRE_PRC152"] call TC2_fnc_debugNetLink;   // mesafe / menzil / engel kaybı / margin / karar
 ```
 
+**Engel kaybı beklenenden çok yüksek çıkarsa** kenar kenar dökümü alın (panoya da kopyalanır):
+
+```sqf
+private _p = player getPos [500, 90]; _p set [2, getTerrainHeightASL _p];
+[_p, "ACRE_PRC152"] call TC2_fnc_debugNetProfile;
+```
+
+Çıktıda uç yükseklikleri, profilin en düşük/en yüksek noktası, gerçek ve düz-referans kayıp ve hesaba giren her engel kenarı (başlangıçtan mesafe, hat üstü yükseklik m, v, J dB) görünür.
+
 1. **Açık arazi:** iki oyuncu menzilin yarısı kadar uzakta, arada engel yok. Beklenen: `engel kaybi = 0`, `baglanti = VAR`; telsizde ses var; tablette (COP) dost görünür.
 2. **Tepe gölgesi:** aynı mesafe, arada bir tepe/sırt olacak şekilde yer değiştirin. Beklenen: `engel kaybi` yükselir, `margin ≤ 0` ise `baglanti = YOK`; **telsizde ses kesilir** ve **tablette dost kaybolur** (en geç 5 sn: sekme verisi 5 sn'de bir yenilenir).
 3. **Bina:** menzil içinde, hattı bir bina kesecek şekilde durun. Beklenen: bina başına kayıp eklenir (bina sayısı en çok 3).

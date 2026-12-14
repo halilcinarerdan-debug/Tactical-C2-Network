@@ -20,11 +20,12 @@
         0: A konumu ASL <ARRAY>
         1: B konumu ASL <ARRAY>
         2: telsiz taban sınıfı <STRING>  ("ACRE_PRC152" ya da "ACRE_PRC152|WEST")
+        3: tanı modu <BOOL> (varsayılan false; true = önbelleksiz, 4. öğe olarak profil ayrıntısı döner)
 
     Dönüş: [margin dB <NUMBER>, engel kaybı dB <NUMBER>, mesafe m <NUMBER>]
 */
 
-params [["_posA", [0, 0, 0], [[]]], ["_posB", [0, 0, 0], [[]]], ["_base", "", [""]]];
+params [["_posA", [0, 0, 0], [[]]], ["_posB", [0, 0, 0], [[]]], ["_base", "", [""]], ["_debug", false, [false]]];
 
 private _class = _base;
 if (_class find "|" >= 0) then {_class = (_class splitString "|") select 0};
@@ -41,7 +42,7 @@ if (_model == 0 || {_free <= 0} || {_distance < 30}) exitWith {[_free, 0, _dista
 private _var = format ["TC2_lc_%1_%2_%3", toLower _class, _posA apply {round (_x / 10)}, _posB apply {round (_x / 10)}];
 private _now = diag_tickTime;
 private _hit = missionNamespace getVariable [_var, []];
-if (!(_hit isEqualTo []) && {(_now - (_hit select 0)) < 30}) exitWith {[_free - (_hit select 1), _hit select 1, _distance]};
+if (!_debug && {!(_hit isEqualTo [])} && {(_now - (_hit select 0)) < 30}) exitWith {[_free - (_hit select 1), _hit select 1, _distance]};
 
 // Anten yüksekliği: konumun 1,5 m üstü.
 private _a = _posA vectorAdd [0, 0, 1.5];
@@ -70,7 +71,11 @@ _ref pushBack (_b select 2);
 
 // Engel kaybı = gerçek profilin kaybı - düz zemin referansının kaybı. Böylece menzil tablosu
 // "düz, engelsiz arazide menzil" kalır ve düz arazide kayıp 0 olur (anten yüksekliği/Fresnel taban kaybı sayılmaz).
-private _diffraction = ([_h, _distance, _lambda] call TC2_fnc_netDiffraction) - ([_ref, _distance, _lambda] call TC2_fnc_netDiffraction);
+private _actual = [_h, _distance, _lambda, _debug] call TC2_fnc_netDiffraction;
+private _flat = [_ref, _distance, _lambda, _debug] call TC2_fnc_netDiffraction;
+private _lossActual = if (_debug) then {_actual select 0} else {_actual};
+private _lossFlat = if (_debug) then {_flat select 0} else {_flat};
+private _diffraction = _lossActual - _lossFlat;
 private _extra = ((_diffraction max 0) min 45) * (missionNamespace getVariable ["TC2_net_terrain", 1]);
 
 // --- Binalar ---
@@ -82,6 +87,10 @@ if (_buildingLoss > 0 && {_distance < 2000}) then {
         if (!isNull _object && {_object isKindOf "Building"}) then {_buildings pushBackUnique _object};
     } forEach (lineIntersectsSurfaces [_a, _b, objNull, objNull, true, 6, "VIEW", "NONE", true]);
     _extra = _extra + ((count _buildings) min 3) * _buildingLoss;
+};
+
+if (_debug) exitWith {
+    [_free - _extra, _extra, _distance, [_lossActual, _lossFlat, _steps, _lambda, _actual select 1, _flat select 1, _h, _ref, _free]]
 };
 
 private _keys = missionNamespace getVariable ["TC2_net_linkKeys", []];

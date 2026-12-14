@@ -12,16 +12,19 @@
         0: etkin yükseklikler, eşit aralıklı, uçlar dahil (arazi + eğrilik; uçlarda anten) <ARRAY of NUMBER>
         1: yatay mesafe, metre <NUMBER>
         2: dalga boyu, metre <NUMBER>
+        3: ayrıntı istensin mi <BOOL>  (varsayılan false; tanı için)
 
     Dönüş: kayıp dB <NUMBER>
+        ayrıntı = true ise: [kayıp dB, [[başlangıçtan mesafe m, hat üstü yükseklik m, v, J dB], ...]]
 */
 
-params [["_h", [], [[]]], ["_distance", 1, [0]], ["_lambda", 2, [0]]];
+params [["_h", [], [[]]], ["_distance", 1, [0]], ["_lambda", 2, [0]], ["_detail", false, [false]]];
 
 private _steps = (count _h) - 1;
-if (_steps < 2) exitWith {0};
+if (_steps < 2) exitWith {if (_detail) then {[0, []]} else {0}};
 
 private _loss = 0;
+private _info = [];
 private _edges = 0;
 private _first = true;
 private _stack = [[0, _steps]];
@@ -36,6 +39,7 @@ while {_edges < 3 && {count _stack > 0}} do {
         private _length = (_i1 - _i0) * (_distance / _steps);
         private _bestNu = -1000;
         private _bestK = -1;
+        private _bestClear = 0;
 
         for "_k" from (_i0 + 1) to (_i1 - 1) do {
             private _frac = (_k - _i0) / (_i1 - _i0);
@@ -46,12 +50,15 @@ while {_edges < 3 && {count _stack > 0}} do {
             if (_nu > _bestNu) then {
                 _bestNu = _nu;
                 _bestK = _k;
+                _bestClear = _clearance;
             };
         };
 
         private _threshold = if (_first) then {-0.78} else {0};
         if (_bestNu > _threshold) then {
-            _loss = _loss + 6.9 + 20 * (log ((sqrt (((_bestNu - 0.1) ^ 2) + 1)) + _bestNu - 0.1));
+            private _j = 6.9 + 20 * (log ((sqrt (((_bestNu - 0.1) ^ 2) + 1)) + _bestNu - 0.1));
+            _loss = _loss + _j;
+            _info pushBack [round (_bestK * (_distance / _steps)), (round (_bestClear * 10)) / 10, (round (_bestNu * 100)) / 100, (round (_j * 10)) / 10];
             _edges = _edges + 1;
             _stack pushBack [_i0, _bestK];
             _stack pushBack [_bestK, _i1];
@@ -60,4 +67,4 @@ while {_edges < 3 && {count _stack > 0}} do {
     };
 };
 
-_loss
+if (_detail) then {[_loss, _info]} else {_loss}
