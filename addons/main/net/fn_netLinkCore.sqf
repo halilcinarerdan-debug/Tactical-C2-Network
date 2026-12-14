@@ -10,7 +10,8 @@
       Engel yoksa margin > 0 <=> mesafe < menzil; yani eski "mesafe <= menzil" kuralıyla aynı sonuç.
     - Engel kaybı (yalnızca model = Arazi):
         * Arazi: hat boyunca yükseklik profili + dünya eğriliği (4/3 etkin yarıçap) -> knife-edge difraksiyon
-          (ITU-R P.526 yaklaşımı, Deygout yöntemi, en çok 3 kenar), arazi çarpanıyla ölçeklenir.
+          (netDiffraction: ITU-R P.526 yaklaşımı, Deygout, en çok 3 kenar). Kayıp, iki uç arasındaki DÜZ eğimli
+          zemine göre ölçülür (düz arazide 0), arazi çarpanıyla ölçeklenir.
         * Bina: hattı kesen binalar (lineIntersectsSurfaces), bina başına sabit dB (en çok 3 bina, 2 km altında).
     - ACRE2'nin kendi arazi modeli DEĞİLDİR; aynı fizik yapısındadır (mesafe kaybı + arazi/bina engeli + eğrilik).
       ACRE2 sesi aynı fonksiyona kancalanırsa (netAcreHook) ses ve veri birebir aynı kararı verir.
@@ -52,55 +53,24 @@ private _lambda = 299.792458 / _frequency;
 private _earth = 8494667;                       // 4/3 * 6371000 m
 private _steps = ((round (_distance / 40)) max 6) min 48;
 private _h = [_a select 2];
+private _ref = [_a select 2];                   // referans: iki uç arasında DÜZ eğimli zemin (+ eğrilik)
+private _groundA = (getTerrainHeightASL _posA) max 0;
+private _groundB = (getTerrainHeightASL _posB) max 0;
 
 for "_i" from 1 to (_steps - 1) do {
     private _t = _i / _steps;
     private _x = (_a select 0) + _t * ((_b select 0) - (_a select 0));
     private _y = (_a select 1) + _t * ((_b select 1) - (_a select 1));
-    private _d1 = _t * _distance;
-    private _d2 = _distance - _d1;
-    _h pushBack (((getTerrainHeightASL [_x, _y]) max 0) + (_d1 * _d2) / (2 * _earth));
+    private _bulge = (_t * _distance) * ((1 - _t) * _distance) / (2 * _earth);
+    _h pushBack (((getTerrainHeightASL [_x, _y]) max 0) + _bulge);
+    _ref pushBack (_groundA + _t * (_groundB - _groundA) + _bulge);
 };
 _h pushBack (_b select 2);
+_ref pushBack (_b select 2);
 
-// --- Deygout: ana engel + en çok 2 ikincil engel ---
-private _diffraction = 0;
-private _edges = 0;
-private _stack = [[0, _steps]];
-
-while {_edges < 3 && {count _stack > 0}} do {
-    private _segment = _stack deleteAt (count _stack - 1);
-    _segment params ["_i0", "_i1"];
-
-    if (_i1 - _i0 >= 2) then {
-        private _z0 = _h select _i0;
-        private _z1 = _h select _i1;
-        private _length = (_i1 - _i0) * (_distance / _steps);
-        private _bestNu = -1000;
-        private _bestK = -1;
-
-        for "_k" from (_i0 + 1) to (_i1 - 1) do {
-            private _frac = (_k - _i0) / (_i1 - _i0);
-            private _s1 = _frac * _length;
-            private _s2 = _length - _s1;
-            private _clearance = (_h select _k) - (_z0 + _frac * (_z1 - _z0));
-            private _nu = _clearance * (sqrt (2 * _length / (_lambda * _s1 * _s2)));
-            if (_nu > _bestNu) then {
-                _bestNu = _nu;
-                _bestK = _k;
-            };
-        };
-
-        // ITU-R P.526: J(v) = 6.9 + 20 log10( sqrt((v-0.1)^2 + 1) + v - 0.1 ), v > -0.78
-        if (_bestNu > -0.78) then {
-            _diffraction = _diffraction + 6.9 + 20 * (log ((sqrt (((_bestNu - 0.1) ^ 2) + 1)) + _bestNu - 0.1));
-            _edges = _edges + 1;
-            _stack pushBack [_i0, _bestK];
-            _stack pushBack [_bestK, _i1];
-        };
-    };
-};
-
+// Engel kaybı = gerçek profilin kaybı - düz zemin referansının kaybı. Böylece menzil tablosu
+// "düz, engelsiz arazide menzil" kalır ve düz arazide kayıp 0 olur (anten yüksekliği/Fresnel taban kaybı sayılmaz).
+private _diffraction = ([_h, _distance, _lambda] call TC2_fnc_netDiffraction) - ([_ref, _distance, _lambda] call TC2_fnc_netDiffraction);
 private _extra = ((_diffraction max 0) min 45) * (missionNamespace getVariable ["TC2_net_terrain", 1]);
 
 // --- Binalar ---

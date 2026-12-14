@@ -19,7 +19,9 @@ margin = 20·log10(menzil / mesafe)  −  engel kaybı
 ```
 
 * **Menzil:** mevcut CBA tablosu (PRC-343 500 m … PRC-117F 20 km) = "engelsiz menzil". Engel yoksa `margin > 0 ⇔ mesafe < menzil` (eski kuralla aynı).
-* **Arazi:** hat boyunca 6–48 yükseklik örneği + dünya eğriliği (4/3 etkin yarıçap); knife-edge difraksiyon (ITU-R P.526 yaklaşımı, Deygout, en çok 3 kenar, üst sınır 45 dB). Telsiz frekansı tablosundan ( `TC2_net_freqs` ) hesaplanır.
+* **Arazi:** hat boyunca 6–48 yükseklik örneği + dünya eğriliği (4/3 etkin yarıçap); knife-edge difraksiyon (`netDiffraction`: ITU-R P.526 yaklaşımı, Deygout, en çok 3 kenar, üst sınır 45 dB). Telsiz frekansı tablosundan ( `TC2_net_freqs` ) hesaplanır.
+  **Kalibrasyon:** kayıp, iki uç arasındaki *düz eğimli zemine* göre ölçülür (`gerçek profil − düz referans`), böylece düz arazide engel kaybı **0**'dır ve menzil tablosu "düz arazide menzil" olarak kalır. İkincil engeller yalnızca hattı gerçekten kesiyorsa sayılır. (İlk sürümde bu kalibrasyon yoktu: düz zeminde bile ~17 dB sahte kayıp çıkıyor ve 3 km'de tavana çarpıyordu; ilk testte bulundu ve düzeltildi.)
+  Yaklaşık beklenen ek kayıplar (PRC-152, ~150 MHz, hat ortasında sırt): 10 m sırt ≈ 2–7 dB, 40 m ≈ 9–19 dB, 80 m ≈ 14–25 dB; mesafe arttıkça aynı sırt daha az kayıp ekler.
 * **Bina:** hattı kesen binalar (`lineIntersectsSurfaces`), bina başına sabit dB (varsayılan 6, en çok 3 bina, yalnızca 2 km altı).
 * **Karar:** TC2 `margin > 0` ise bağlantı var. ACRE2'ye sinyal yüzdesi `margin / 30` (0..1) olarak verilir; `margin ≤ 0` ⇒ yüzde 0 ⇒ ses yok. İkisi aynı eşikte kesilir.
 

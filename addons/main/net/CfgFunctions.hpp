@@ -10,6 +10,7 @@ class net
     class netFreqOf {};
     class netRadioPos {};
     class netLinkCore {};
+    class netDiffraction {};
     class netLink {};
     class netSanitize {};
     class netToUnit {};
