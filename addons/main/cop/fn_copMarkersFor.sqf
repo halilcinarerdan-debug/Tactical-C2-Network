@@ -27,7 +27,6 @@ missionNamespace setVariable ["TC2_cop_markers", _all];
 
 if (_base isEqualTo "" || {isNull _viewer}) exitWith {[]};
 
-private _range = [_base] call TC2_fnc_netRangeOf;
 private _field = missionNamespace getVariable ["TC2_cop_field", []];
 private _viewerPos = getPosASL _viewer;
 
@@ -38,6 +37,6 @@ _all select {
         {
             if ((_x select 0) isEqualTo _authorNet && {alive (_x select 1)}) exitWith {_reference = getPosASL (_x select 1)};
         } forEach _field;
-        (_viewerPos distance _reference) <= _range
+        ([_viewerPos, _reference, _base] call TC2_fnc_netLink) select 0
     }
 }

@@ -13,3 +13,53 @@
     "ACRE_PRC343:500,ACRE_PRC148:5000,ACRE_PRC152:8000,ACRE_PRC117F:20000,ACRE_PRC77:15000,ACRE_BF888S:1500,ACRE_SEM52SL:3000,ACRE_SEM70:10000,default:3000",
     true
 ] call CBA_settings_fnc_init;
+
+// ---------------------------------------------------------------------------------------------------------
+// Arazi / sinyal modeli (ses ve veri tutarlılığı). Ayrıntı: docs/ACRE_SINYAL.md
+// ---------------------------------------------------------------------------------------------------------
+
+[
+    "TC2_net_model",
+    "LIST",
+    ["Sinyal modeli", "Klasik: yalnızca mesafe <= menzil (eski davranış). Arazi: mesafe kaybı + arazi (difraksiyon, dünya eğriliği) + bina engeli; ACRE2 kancası açıksa ses de aynı hesabı kullanır. Menzil tablosu her iki modelde 'engelsiz menzil' olarak esastır."],
+    ["Tactical C2 Network", "Ağ (ACRE2)"],
+    [[0, 1], ["Klasik (yalnızca mesafe)", "Arazi (hat görüşü + engel)"], 1],
+    true
+] call CBA_settings_fnc_init;
+
+[
+    "TC2_net_acreHook",
+    "CHECKBOX",
+    ["ACRE2 sesini TC2 sinyal hesabına bağla", "Açıksa TC2 sinyal hesabı ACRE2'nin özel sinyal işlevi olarak kaydedilir (acre_api_fnc_setCustomSignalFunc): telsizde ses kesilince TC2 verisi de kesilir, tersi de. ACRE2'nin kendi sinyal modelini (LOS / Longley-Rice) DEVRE DIŞI bırakır. Kapalıysa ACRE2 kendi modelini kullanır ve ses ile veri farklı karar verebilir. Mission'un kendi setCustomSignalFunc çağrısı bunu geçersiz kılar."],
+    ["Tactical C2 Network", "Ağ (ACRE2)"],
+    true,
+    true,
+    {call TC2_fnc_netAcreHook}
+] call CBA_settings_fnc_init;
+
+[
+    "TC2_net_terrain",
+    "SLIDER",
+    ["Arazi etkisi çarpanı", "Tepe/arazi engel kaybının (dB) çarpanı. 0 = arazi etkisiz, 1 = hesaplanan, 2 = iki katı. Yalnızca 'Arazi' modelinde."],
+    ["Tactical C2 Network", "Ağ (ACRE2)"],
+    [0, 2, 1, 1],
+    true
+] call CBA_settings_fnc_init;
+
+[
+    "TC2_net_bldgLoss",
+    "SLIDER",
+    ["Bina kaybı (dB / bina)", "Hattı kesen her bina için eklenen kayıp (en çok 3 bina, yalnızca 2 km altı). 0 = bina etkisiz. Yalnızca 'Arazi' modelinde."],
+    ["Tactical C2 Network", "Ağ (ACRE2)"],
+    [0, 15, 6, 0],
+    true
+] call CBA_settings_fnc_init;
+
+[
+    "TC2_net_freqs",
+    "EDITBOX",
+    ["Telsiz frekans tablosu (MHz)", "Biçim: TELSIZ_SINIFI:MHz,...,default:MHz. Yalnızca engel (difraksiyon) kaybında kullanılır; ses ve veri aynı tabloyu kullanır. Değerler yaklaşıktır (PRC-343 bandı doğrulanmadı), gerekirse düzeltin."],
+    ["Tactical C2 Network", "Ağ (ACRE2)"],
+    "ACRE_PRC343:400,ACRE_PRC148:150,ACRE_PRC152:150,ACRE_PRC117F:150,ACRE_PRC77:50,ACRE_BF888S:440,ACRE_SEM52SL:50,ACRE_SEM70:50,default:150",
+    true
+] call CBA_settings_fnc_init;

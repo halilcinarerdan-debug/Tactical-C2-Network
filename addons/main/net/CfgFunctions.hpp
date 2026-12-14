@@ -7,9 +7,17 @@ class net
 
     // Saf yardimcilar
     class netRangeOf {};
+    class netFreqOf {};
+    class netRadioPos {};
+    class netLinkCore {};
+    class netLink {};
     class netSanitize {};
     class netToUnit {};
     class netInfo {};
+
+    // ACRE2 sinyal kancasi (ses ve veri ayni hesabi kullanir)
+    class netAcreSignal {};
+    class netAcreHook {};
 
     // Istemci
     class netGetRadioState {};
@@ -32,6 +40,7 @@ class net
     // Test
     class debugNetPeer {};
     class debugNetInfo {};
+    class debugNetLink {};
     class netBaseKey {};
     class netBaseName {};
 };

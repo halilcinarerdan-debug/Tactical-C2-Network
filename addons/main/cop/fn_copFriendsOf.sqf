@@ -21,7 +21,6 @@ params [["_viewer", objNull, [objNull]], ["_base", "", [""]], ["_channel", -1, [
 
 if (_base isEqualTo "" || {isNull _viewer}) exitWith {[]};
 
-private _range = [_base] call TC2_fnc_netRangeOf;
 private _now = diag_tickTime;
 private _viewerNet = netId _viewer;
 private _out = [];
@@ -30,7 +29,7 @@ private _out = [];
     _x params ["_netId", "_unit", "", "_unitBase", "_unitChannel", "_time"];
     if (
         !(_netId isEqualTo _viewerNet) && {(_now - _time) < 25} && {alive _unit}
-        && {_unitBase isEqualTo _base} && {_unitChannel == _channel} && {(_viewer distance _unit) <= _range}
+        && {_unitBase isEqualTo _base} && {_unitChannel == _channel} && {([_viewer, _unit, _base] call TC2_fnc_netLink) select 0}
     ) then {
         private _label = [format ["%1 %2", groupId (group _unit), name _unit], 40] call TC2_fnc_netSanitize;
         private _isLeader = (leader (group _unit)) isEqualTo _unit;
@@ -41,7 +40,7 @@ private _out = [];
 // AI grup liderleri (tabletli): aynı taraf, izleyicinin telsiz menzili içinde. AI telsiz tipi/kanalı taşımaz; menzil, izleyicinin telsiz tipinindir.
 {
     _x params ["_aiUnit", "_aiSide"];
-    if (alive _aiUnit && {_aiSide isEqualTo (side (group _viewer))} && {!(_aiUnit isEqualTo _viewer)} && {(_viewer distance _aiUnit) <= _range}) then {
+    if (alive _aiUnit && {_aiSide isEqualTo (side (group _viewer))} && {!(_aiUnit isEqualTo _viewer)} && {([_viewer, _aiUnit, _base] call TC2_fnc_netLink) select 0}) then {
         _out pushBack [
             getPosASL _aiUnit,
             [format ["%1 AI", groupId (group _aiUnit)], 40] call TC2_fnc_netSanitize,
@@ -54,7 +53,7 @@ private _out = [];
 
 // Simüle test eşleri (net kayıtları: 0 netId 1 birim 2 etiket 3 telsiz 4 tip 5 kanal 6 zaman 7 sim)
 {
-    if ((_x select 7) && {(_x select 4) isEqualTo _base} && {(_x select 5) == _channel} && {alive (_x select 1)} && {(_viewer distance (_x select 1)) <= _range}) then {
+    if ((_x select 7) && {(_x select 4) isEqualTo _base} && {(_x select 5) == _channel} && {alive (_x select 1)} && {([_viewer, _x select 1, _base] call TC2_fnc_netLink) select 0}) then {
         private _simUnit = _x select 1;
         private _simLeader = (leader (group _simUnit)) isEqualTo _simUnit;
         _out pushBack [getPosASL _simUnit, _x select 2, _simLeader, if (_includeLace && _simLeader) then {[group _simUnit] call TC2_fnc_rptLaceInfo} else {[]}, [_simUnit] call TC2_fnc_copHeading];

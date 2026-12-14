@@ -1,0 +1,66 @@
+# ACRE2 ile tutarlı sinyal / arazi modeli
+
+**Amaç:** telsizde ses kesildiğinde TC2 tabletinde de veri kesilsin (ve tersi). Bunun tek güvenli yolu, ses ile verinin **aynı hesaptan** karar vermesidir.
+
+## Nasıl çalışır
+
+```
+                 netLinkCore  (tek hesap)
+                  /          \
+ TC2 verisi: netLink          ACRE2 sesi: netAcreSignal
+ (ağ eşleri, COP, işaretler,   (acre_api_fnc_setCustomSignalFunc ile kayıtlı)
+  kask kamerası)
+```
+
+`TC2_fnc_netLinkCore [konumA, konumB, telsiz]` bağlantı payını (margin, dB) verir:
+
+```
+margin = 20·log10(menzil / mesafe)  −  engel kaybı
+```
+
+* **Menzil:** mevcut CBA tablosu (PRC-343 500 m … PRC-117F 20 km) = "engelsiz menzil". Engel yoksa `margin > 0 ⇔ mesafe < menzil` (eski kuralla aynı).
+* **Arazi:** hat boyunca 6–48 yükseklik örneği + dünya eğriliği (4/3 etkin yarıçap); knife-edge difraksiyon (ITU-R P.526 yaklaşımı, Deygout, en çok 3 kenar, üst sınır 45 dB). Telsiz frekansı tablosundan ( `TC2_net_freqs` ) hesaplanır.
+* **Bina:** hattı kesen binalar (`lineIntersectsSurfaces`), bina başına sabit dB (varsayılan 6, en çok 3 bina, yalnızca 2 km altı).
+* **Karar:** TC2 `margin > 0` ise bağlantı var. ACRE2'ye sinyal yüzdesi `margin / 30` (0..1) olarak verilir; `margin ≤ 0` ⇒ yüzde 0 ⇒ ses yok. İkisi aynı eşikte kesilir.
+
+## CBA ayarları (`Tactical C2 Network > Ağ (ACRE2)`)
+
+| Ayar | Varsayılan | Anlamı |
+|------|-----------|--------|
+| Sinyal modeli | Arazi | *Klasik* = yalnızca mesafe (eski davranış), *Arazi* = engel dahil |
+| ACRE2 sesini TC2 sinyal hesabına bağla | açık | Kapalıysa ACRE2 kendi modelini kullanır; ses ve veri farklı karar verebilir |
+| Arazi etkisi çarpanı | 1 | 0 = arazi etkisiz, 2 = iki katı |
+| Bina kaybı (dB / bina) | 6 | 0 = bina etkisiz |
+| Telsiz frekans tablosu (MHz) | bkz. ayar | Yalnızca difraksiyonda kullanılır; **yaklaşık değerler** |
+| Telsiz menzil tablosu (m) | bkz. Aşama 3 | Engelsiz menzil |
+
+Hızlı geri alma: *Sinyal modeli = Klasik* ve *ACRE2 kancası = kapalı* ⇒ her şey eski davranışa döner.
+
+## Test (iki oyuncu ya da bir oyuncu + simüle eş)
+
+Debug konsolu, **Local Exec** (sunucuda tutarlılık için **Server Exec** de dene):
+
+```sqf
+[cursorObject, "ACRE_PRC152"] call TC2_fnc_debugNetLink;   // mesafe / menzil / engel kaybı / margin / karar
+```
+
+1. **Açık arazi:** iki oyuncu menzilin yarısı kadar uzakta, arada engel yok. Beklenen: `engel kaybi = 0`, `baglanti = VAR`; telsizde ses var; tablette (COP) dost görünür.
+2. **Tepe gölgesi:** aynı mesafe, arada bir tepe/sırt olacak şekilde yer değiştirin. Beklenen: `engel kaybi` yükselir, `margin ≤ 0` ise `baglanti = YOK`; **telsizde ses kesilir** ve **tablette dost kaybolur** (en geç 5 sn: sekme verisi 5 sn'de bir yenilenir).
+3. **Bina:** menzil içinde, hattı bir bina kesecek şekilde durun. Beklenen: bina başına kayıp eklenir (bina sayısı en çok 3).
+4. **Menzil aşımı:** menzil dışına çıkın. Beklenen: `margin < 0`, ses ve veri birlikte kesilir.
+5. **Ses = veri:** kancayı kapatın (`ACRE2 sesini ... = kapalı`). Aynı yerde ses ACRE2'nin kendi modeline döner; TC2 verisi aynı kalır. Farklı karar görürseniz bu, kancanın tutarlılığı sağladığının kanıtıdır.
+6. **Kanca etkin mi:** `debugNetLink` çıktısındaki `ACRE kancasi=true` (ACRE2 yoksa `false`).
+7. **RPT:** `[TC2][NET] ACRE2 sinyal kancasi: konum bulunamadi ...` görürseniz o telsiz için konum çözülemedi; ses bozulmasın diye tam sinyal verildi (aşağıya bak).
+
+## Bilinen sınırlar (dürüstçe)
+
+* **Oyun içi doğrulanmadı.** Yalnızca `sqflint` ve ACRE2 kaynağının (GitHub, `master`) okunmasıyla yazıldı. Bütün ses tarafı testi sizde.
+* **ACRE2'nin yerleşik sinyal modeli devre dışı kalır** (kanca açıkken): ACRE2'nin Longley-Rice / çok yollu hesabı, güç ve duyarlılık değerleri kullanılmaz. Ses, TC2 tablosundaki menzil ve frekanslara göre kesilir. Yani "ACRE2 ile aynı sayılar" değil, "ACRE2 ile aynı **karar**" garanti edilir.
+* **ACRE2'nin kodunda doğrulanamayanlar:** özel işlevin sunucuda mı istemcide mi çalıştığı ve ACRE2'nin çok düşük yüzdeyi nasıl ele aldığı. Bu yüzden kanca her makinede kurulur. Konum, ACRE2'nin **dahili** `acre_sys_radio_fnc_getRadioPos` işleviyle (ACRE2'nin özel sinyal belgesi de bunu kullanır) ya da envanter taramasıyla bulunur; ACRE2 güncellemesi dahili işlevi değiştirirse envanter taraması devreye girer.
+* **Argümanlar:** ACRE2 `[frekans MHz, güç mW, alıcı kimliği, verici kimliği]` verir. Frekans ve güç **kullanılmaz** (TC2 tabloları esas); dBm çıktısı `-100 + margin` ile yaklaşıktır.
+* **Konum bulunamazsa** ses bozulmasın diye tam sinyal verilir (RPT'ye bir kez yazılır).
+* **Mission'un kendi `setCustomSignalFunc` çağrısı** kancayı geçersiz kılar; iki mod da kullanırsa son kuran kazanır.
+* **Ağaçlar ve harita bitki örtüsü** hesaba katılmaz; yalnızca arazi ve binalar. Dedicated sunucuda harita binalarının `lineIntersectsSurfaces` ile görünmesi doğrulanmadı (*Bina kaybı = 0* ile kapatılabilir).
+* **Frekans tablosu yaklaşıktır** (özellikle PRC-343 bandı doğrulanmadı) ve yalnızca engel kaybının sertliğini etkiler.
+* **Gecikme:** veri sekme açıkken 5 sn'de bir yenilendiği için kopuş tabletlerde en çok ~5 sn geç yansır. Ses anında kesilebilir. Başka oyuncunun saha kaydı 25 sn tazedir ama bağlantı kararı o oyuncunun **canlı** konumuyla verilir.
+* **OPORD/belgeler** fiziksel terminalde telsizsiz de okunur (tasarım kararı, `opordPoll`/`opordEdit`); bu, sinyal modelinden bağımsızdır.

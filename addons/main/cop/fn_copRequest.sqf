@@ -44,13 +44,12 @@ private _markers = ([_base, _channel, _unit] call TC2_fnc_copMarkersFor) apply {
 // Doğrulanmamış SALUTE noktaları: [id, konum ASL, yaş sn, çağrı adı]
 private _unverified = [];
 if (_detail) then {
-    private _range = [_base] call TC2_fnc_netRangeOf;
     private _viewerPos = getPosASL _unit;
     {
         _x params ["_id", "_type", "", "_callsign", "", "_time", "_rBase", "_rChannel", "_verified", "_position", "", "", "_sender"];
         if (_type isEqualTo "SALUTE" && {!_verified} && {_rBase isEqualTo _base} && {_rChannel == _channel} && {(_now - _time) < 1800}) then {
             private _reference = if (!isNull _sender && {alive _sender}) then {getPosASL _sender} else {_position};
-            if ((_viewerPos distance _reference) <= _range) then {
+            if (([_viewerPos, _reference, _base] call TC2_fnc_netLink) select 0) then {
                 _unverified pushBack [_id, _position apply {round _x}, round (_now - _time), _callsign];
             };
         };

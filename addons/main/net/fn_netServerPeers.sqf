@@ -6,7 +6,7 @@
       - ikisinin de telsizi var,
       - AYNI telsiz tipi ve AYNI kanal ("aynı kanal = aynı ağ"),
       - karşı taraf canlı ve kaydı taze (15 sn) ya da simüle test eşi,
-      - birimler arası mesafe <= telsiz menzili (TC2_fnc_netRangeOf).
+      - telsiz bağlantısı var (TC2_fnc_netLink: menzil tablosu + arazi/bina engeli; ACRE2 sesiyle aynı hesap).
 
     Parametreler:
         0: oturum kaydı <ARRAY>  (netServerSession'ın döndürdüğü)
@@ -23,7 +23,6 @@ _self params ["_netId", "_unit", "", "_radioId", "_base", "_channel"];
 if (_radioId isEqualTo "") exitWith {[]};
 
 private _now = diag_tickTime;
-private _range = [_base] call TC2_fnc_netRangeOf;
 
 (missionNamespace getVariable ["TC2_net_sessions", []]) select {
     (_x select 0) != _netId
@@ -32,5 +31,5 @@ private _range = [_base] call TC2_fnc_netRangeOf;
     && {(_x select 5) == _channel}
     && {(_x select 7) || {(_now - (_x select 6)) < 15}}
     && {alive (_x select 1)}
-    && {(_unit distance (_x select 1)) <= _range}
+    && {([_unit, _x select 1, _base] call TC2_fnc_netLink) select 0}
 }

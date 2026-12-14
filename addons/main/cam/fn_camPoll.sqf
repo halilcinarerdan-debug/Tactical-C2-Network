@@ -67,13 +67,12 @@ private _item = toLower (missionNamespace getVariable ["TC2_cam_helmetItem", "TC
 if !(_item isEqualTo "") then {
     // Telsiz yoksa menzil hesaplanamaz: sınır uygulanmaz.
     private _limit = (missionNamespace getVariable ["TC2_cam_helmetRange", true]) && {!(_base isEqualTo "")};
-    private _range = [_base] call TC2_fnc_netRangeOf;
     {
         private _man = _x;
         if (
             !(_man isEqualTo _unit) && {alive _man} && {(side (group _man)) isEqualTo _side}
             && {_item in ((items _man + assignedItems _man) apply {toLower _x})}
-            && {!_limit || {(_unit distance _man) <= _range}}
+            && {!_limit || {([_unit, _man, _base] call TC2_fnc_netLink) select 0}}
         ) then {
             _sources pushBack ["HELM", netId _man, [format ["KASK  %1 %2", groupId (group _man), name _man], 40] call TC2_fnc_netSanitize];
         };

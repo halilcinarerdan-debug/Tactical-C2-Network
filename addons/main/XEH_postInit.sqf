@@ -11,6 +11,9 @@
 // OPORD: sunucu, mission klasöründeki tc2_opord.sqf varsa yayımlar (arayüzü olmayan sunucuda da çalışır).
 if (isServer) then {call TC2_fnc_opordLoad};
 
+// ACRE2 sinyal kancası: TÜM makinelerde (ses ve TC2 verisi aynı hesabı kullanır). ACRE2 yoksa sessizce atlanır.
+call TC2_fnc_netAcreHook;
+
 // ACE menüsü ve bildirimler yalnızca arayüzü olan makinelerde anlamlı.
 if (!hasInterface) exitWith {};
 

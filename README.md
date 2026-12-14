@@ -307,9 +307,11 @@ Ek ağ adı yoktur; "aynı kanal = aynı ağ".
 
 **Menzil tablosu** (CBA: `Tactical C2 Network > Ağ (ACRE2)`), metre: PRC-343 500, PRC-148 5000, PRC-152 8000, PRC-117F 20000, PRC-77 15000,
 BF-888S 1500, SEM-52SL 3000, SEM-70 10000, diğer 3000. Değerler yaklaşık oyun-dengesi tahminidir; ayardan değiştirilir.
+Tablo "**engelsiz menzil**" demektir: düz, engelsiz arazide bağlantının koptuğu mesafe. Sinyal modeli *Arazi* iken tepe ve binalar bu menzili kısaltır
+(`docs/ACRE_SINYAL.md`); *Klasik* modelde yalnızca mesafe sayılır (eski davranış).
 
 **Bilinen sınırlar (dürüstçe):**
-- **ACRE2'nin arazi/yayılım modeli kullanılmıyor.** ACRE'nin sinyal hesabı genel API değil (`Public: No`) ve dış eklenti üzerinden asenkron çalışıyor; bunun yerine telsiz tipine bağlı sabit menzil tablosu kullanıldı. İleride ACRE sinyaliyle değiştirilebilir (bir prototip gerekir).
+- **ACRE2'nin kendi sinyal hesabı okunamıyor** (genel bir getter yok; hesap ACRE2 eklentisinde). Bunun yerine TC2 kendi sinyal hesabını (menzil tablosu + arazi/bina engeli + dünya eğriliği, `netLinkCore`) yapar ve **aynı hesabı ACRE2'nin özel sinyal işlevi olarak kaydeder** (`acre_api_fnc_setCustomSignalFunc`, CBA: `Ağ (ACRE2) > ACRE2 sesini TC2 sinyal hesabına bağla`). Böylece ses ve veri tek hesaptan karar verir; ACRE2'nin yerleşik modeli (LOS / Longley-Rice) devre dışı kalır. Ayrıntı, sayılar ve sınırlar: [`docs/ACRE_SINYAL.md`](docs/ACRE_SINYAL.md).
 - **Kanal bilgisi istemciden gelir** (sunucu başkasının ACRE durumunu okuyamaz); telsizin envanterde olması sunucuda doğrulanır.
 - Araç/rack telsizleri (envanterde olmayan) bu aşamada sayılmaz.
 - Telsiz tipi aynı olmalı: farklı tipler (ör. PRC-343 ile PRC-152) aynı kanal numarasında olsa da birbirini görmez.
