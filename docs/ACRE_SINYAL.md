@@ -1,6 +1,9 @@
 # ACRE2 ile tutarlı sinyal / arazi modeli
 
-**Amaç:** telsizde ses kesildiğinde TC2 tabletinde de veri kesilsin (ve tersi). Bunun tek güvenli yolu, ses ile verinin **aynı hesaptan** karar vermesidir.
+**Amaç:** telsizde ses kesildiğinde TC2 tabletinde de veri kesilsin (ve tersi).
+
+**Varsayılan çalışma biçimi (ACRE2'ye DOKUNMAZ):** ACRE2 sesi kendi modeliyle çalışır; TC2 verisi kendi bağımsız modeliyle (`netLinkCore`) karar verir. İkisi ayrı hesap olduğu için eşikte küçük sapma olabilir; bunu **ölçerek** tek bir sayıyla (*Sinyal payı ofseti*) kapatırsınız (aşağıda "Kalibrasyon").
+**İsteğe bağlı tam tutarlılık:** *ACRE2 sesini TC2 sinyal hesabına bağla* açılırsa ses de aynı hesabı kullanır (ACRE2'nin yerleşik modeli devre dışı kalır, ses menzilleri TC2 tablosuna göre kısalır).
 
 ## Nasıl çalışır
 
@@ -30,13 +33,28 @@ margin = 20·log10(menzil / mesafe)  −  engel kaybı
 | Ayar | Varsayılan | Anlamı |
 |------|-----------|--------|
 | Sinyal modeli | Arazi | *Klasik* = yalnızca mesafe (eski davranış), *Arazi* = engel dahil |
-| ACRE2 sesini TC2 sinyal hesabına bağla | açık | Kapalıysa ACRE2 kendi modelini kullanır; ses ve veri farklı karar verebilir |
+| ACRE2 sesini TC2 sinyal hesabına bağla | **kapalı** | Açılırsa ses de TC2 hesabını kullanır (tam tutarlı ama ACRE2'nin kendi modeli devre dışı). Kapalıyken ACRE2'ye hiç dokunulmaz |
+| Sinyal payı ofseti (dB) | 0 | Kalibrasyon: modelin ses karşısında fazla cömert/sert olmasını tek sayıyla kapatır (`debugNetCalib` önerir) |
 | Arazi etkisi çarpanı | 1 | 0 = arazi etkisiz, 2 = iki katı |
 | Bina kaybı (dB / bina) | 6 | 0 = bina etkisiz |
 | Telsiz frekans tablosu (MHz) | bkz. ayar | Yalnızca difraksiyonda kullanılır; **yaklaşık değerler** |
 | Telsiz menzil tablosu (m) | bkz. Aşama 3 | Engelsiz menzil |
 
-Hızlı geri alma: *Sinyal modeli = Klasik* ve *ACRE2 kancası = kapalı* ⇒ her şey eski davranışa döner.
+Hızlı geri alma: *Sinyal modeli = Klasik* ⇒ TC2 verisi eski (yalnızca mesafe) davranışa döner. ACRE2 kancası zaten varsayılan kapalıdır.
+
+## Kalibrasyon (ACRE2'ye dokunmadan, ölçerek; iki gerçek oyuncu, ~10–15 dk)
+
+Amaç: ACRE2 sesinin kesildiği yerle TC2 modelinin kestiği yeri tek bir ofsetle hizalamak. Aynı telsiz tipini (ör. PRC-152) iki oyuncu da alsın, aynı kanalda olsun. Debug konsolu **Local Exec**.
+
+1. Biriniz sabit durur, diğeri uzaklaşır / bir dünün arkasına geçer. Telsizle konuşurken **ses kesildiği anda**: `[false] call TC2_fnc_debugNetCalib;`
+2. Geri yaklaşıp **ses geri geldiği (sınırdaki) anda**: `[true] call TC2_fnc_debugNetCalib;`
+3. En az **3 kesilme + 3 ses-var** örneği alın; farklı mesafe ve arazi koşullarında (açık arazi, dünün arkası). Örnekleri menzilin **altında** alın.
+4. `["OZET"] call TC2_fnc_debugNetCalib;` ⇒ önerilen **Sinyal payı ofseti** (dB) verilir (panoya da kopyalanır). CBA ayarına girin.
+5. `["SIL"] call TC2_fnc_debugNetCalib;` ile kayıtları temizleyip kontrol örnekleri alın (ofset artık 0'a yakın hata vermeli).
+
+Çıktı "ÇAKIŞMA" derse tek ofset yetmiyor demektir (ör. açık arazide cömert, dünün arkasında sert): önce *Arazi etkisi çarpanını* değiştirin, sonra tekrar ölçün.
+
+**Beklenen doğruluk:** net durumlarda ses ve veri aynı karar verir; kesilme eşiğinin ±birkaç dB civarında farklı anlarda geçiş yapabilirler (ACRE2'nin yansıma ve anten hesabı modelde yok).
 
 ## Test (iki oyuncu ya da bir oyuncu + simüle eş)
 

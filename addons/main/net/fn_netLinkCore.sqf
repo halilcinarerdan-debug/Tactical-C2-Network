@@ -4,7 +4,7 @@
 
     TEK SİNYAL HESABI. İki konum arasındaki bağlantı payını (margin) dB olarak verir:
 
-        margin = 20 * log10(menzil / mesafe)  -  engel kaybı
+        margin = 20 * log10(menzil / mesafe)  +  kalibrasyon ofseti  -  engel kaybı
 
     - Menzil: telsiz tipine göre CBA tablosu (netRangeOf). "Düz, engelsiz arazide bağlantının koptuğu mesafe".
       Engel yoksa margin > 0 <=> mesafe < menzil; yani eski "mesafe <= menzil" kuralıyla aynı sonuç.
@@ -32,7 +32,8 @@ if (_class find "|" >= 0) then {_class = (_class splitString "|") select 0};
 
 private _distance = (_posA distance _posB) max 1;
 private _range = [_class] call TC2_fnc_netRangeOf;
-private _free = 20 * (log (_range / _distance));
+// Kalibrasyon ofseti (dB): TC2 modelini ACRE2 sesine ölçerek yaklaştırır (debugNetCalib önerir).
+private _free = 20 * (log (_range / _distance)) + (missionNamespace getVariable ["TC2_net_offset", 0]);
 
 // Klasik model, menzil dışı (engel yalnızca kötüleştirir) ya da çok yakın: örnekleme gerekmez.
 private _model = missionNamespace getVariable ["TC2_net_model", 1];

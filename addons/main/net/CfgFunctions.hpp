@@ -43,6 +43,7 @@ class net
     class debugNetInfo {};
     class debugNetLink {};
     class debugNetProfile {};
+    class debugNetCalib {};
     class netBaseKey {};
     class netBaseName {};
 };

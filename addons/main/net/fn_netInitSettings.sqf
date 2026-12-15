@@ -30,9 +30,9 @@
 [
     "TC2_net_acreHook",
     "CHECKBOX",
-    ["ACRE2 sesini TC2 sinyal hesabına bağla", "Açıksa TC2 sinyal hesabı ACRE2'nin özel sinyal işlevi olarak kaydedilir (acre_api_fnc_setCustomSignalFunc): telsizde ses kesilince TC2 verisi de kesilir, tersi de. ACRE2'nin kendi sinyal modelini (LOS / Longley-Rice) DEVRE DIŞI bırakır. Kapalıysa ACRE2 kendi modelini kullanır ve ses ile veri farklı karar verebilir. Mission'un kendi setCustomSignalFunc çağrısı bunu geçersiz kılar."],
+    ["ACRE2 sesini TC2 sinyal hesabına bağla (isteğe bağlı)", "VARSAYILAN KAPALI: ACRE2 kendi sinyal modelini kullanır, hiçbir şeyine dokunulmaz; TC2 verisi kendi modeliyle karar verir (sapmayı 'Sinyal payı ofseti' ile ölçerek kapatın, bkz. docs/ACRE_SINYAL.md). Açılırsa TC2 sinyal hesabı ACRE2'nin özel sinyal işlevi olarak kaydedilir (acre_api_fnc_setCustomSignalFunc): ses ve veri tam aynı kararı verir ama ACRE2'nin yerleşik modeli (LOS / Longley-Rice) DEVRE DIŞI kalır ve ses menzilleri TC2 menzil tablosuna göre kısalır. Mission'un kendi setCustomSignalFunc çağrısı bunu geçersiz kılar."],
     ["Tactical C2 Network", "Ağ (ACRE2)"],
-    true,
+    false,
     true,
     {call TC2_fnc_netAcreHook}
 ] call CBA_settings_fnc_init;
@@ -61,5 +61,14 @@
     ["Telsiz frekans tablosu (MHz)", "Biçim: TELSIZ_SINIFI:MHz,...,default:MHz. Yalnızca engel (difraksiyon) kaybında kullanılır; ses ve veri aynı tabloyu kullanır. Değerler yaklaşıktır (PRC-343 bandı doğrulanmadı), gerekirse düzeltin."],
     ["Tactical C2 Network", "Ağ (ACRE2)"],
     "ACRE_PRC343:400,ACRE_PRC148:150,ACRE_PRC152:150,ACRE_PRC117F:150,ACRE_PRC77:50,ACRE_BF888S:440,ACRE_SEM52SL:50,ACRE_SEM70:50,default:150",
+    true
+] call CBA_settings_fnc_init;
+
+[
+    "TC2_net_offset",
+    "SLIDER",
+    ["Sinyal payı ofseti (dB)", "Kalibrasyon: TC2 modelinin ACRE2 sesine göre fazla cömert/sert olmasını tek sayıyla kapatır. Pozitif = bağlantı daha kolay kurulur (menzil uzar), negatif = daha zor. Değeri 'TC2_fnc_debugNetCalib' ölçümlerinden önerilen sayıyla girin (docs/ACRE_SINYAL.md). 0 = ayarsız."],
+    ["Tactical C2 Network", "Ağ (ACRE2)"],
+    [-30, 30, 0, 1],
     true
 ] call CBA_settings_fnc_init;
